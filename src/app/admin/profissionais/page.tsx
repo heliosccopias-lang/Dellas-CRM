@@ -3,6 +3,7 @@ import { asc, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import * as s from "@/db/schema";
 import { fmtDateTime } from "@/lib/time";
+import { StatusForm } from "@/components/status-form";
 import { deleteTimeOffAction, saveProfessionalAction } from "../actions";
 import { TimeOffForm } from "./time-off-form";
 
@@ -23,11 +24,11 @@ export default async function ProfissionaisPage() {
       </section>
       <section className="card">
         <h2 className="mb-3 font-semibold">Adicionar profissional</h2>
-        <form action={saveProfessionalAction} className="flex flex-wrap items-end gap-2">
+        <StatusForm action={saveProfessionalAction} className="flex flex-wrap items-end gap-2">
           <div><label className="label">Nome</label><input name="name" className="input" required /></div>
           <div><label className="label">WhatsApp (recebe a agenda do dia)</label><input name="phone" className="input" placeholder="5551999999999" /></div>
           <button className="btn">Adicionar</button>
-        </form>
+        </StatusForm>
       </section>
       <section className="card">
         <h2 className="mb-1 font-semibold">Feriados e fechamentos do salão</h2>

@@ -106,7 +106,7 @@ export async function setAppointmentStatusAction(f: FormData) {
 
 // ---------- Serviços ----------
 
-export async function saveServiceAction(f: FormData) {
+export async function saveServiceAction(_: ActionState, f: FormData): Promise<ActionState> {
   const db = await requireAdmin();
   const id = num(f, "id");
   const values = {
@@ -117,7 +117,7 @@ export async function saveServiceAction(f: FormData) {
     description: str(f, "description"),
     active: f.get("active") === "on",
   };
-  if (!values.name) return;
+  if (!values.name) return { error: "Informe o nome." };
   if (id) await db.update(s.services).set(values).where(eq(s.services.id, id));
   else {
     const [svc] = await db.insert(s.services).values(values).returning();
@@ -127,15 +127,32 @@ export async function saveServiceAction(f: FormData) {
       await db.insert(s.professionalServices).values(profs.map((p) => ({ professionalId: p.id, serviceId: svc.id })));
   }
   revalidatePath("/admin/servicos");
+  return { ok: id ? "Salvo." : "Serviço adicionado." };
+}
+
+/** Exclui o serviço. Se já tem histórico de agendamentos, só desativa. */
+export async function deleteServiceAction(_: ActionState, f: FormData): Promise<ActionState> {
+  const db = await requireAdmin();
+  const id = num(f, "id");
+  const [used] = await db.select({ id: s.appointments.id }).from(s.appointments).where(eq(s.appointments.serviceId, id)).limit(1);
+  const [waiting] = await db.select({ id: s.waitlist.id }).from(s.waitlist).where(eq(s.waitlist.serviceId, id)).limit(1);
+  if (used || waiting) {
+    await db.update(s.services).set({ active: false }).where(eq(s.services.id, id));
+    revalidatePath("/admin/servicos");
+    return { ok: "Tem agendamentos no histórico, então foi desativado (não aparece mais para agendar)." };
+  }
+  await db.delete(s.services).where(eq(s.services.id, id));
+  revalidatePath("/admin/servicos");
+  return { ok: "Excluído." };
 }
 
 // ---------- Profissionais ----------
 
-export async function saveProfessionalAction(f: FormData) {
+export async function saveProfessionalAction(_: ActionState, f: FormData): Promise<ActionState> {
   const db = await requireAdmin();
   const id = num(f, "id");
   const values = { name: str(f, "name"), phone: str(f, "phone").replace(/\D/g, ""), active: f.get("active") !== "off" };
-  if (!values.name) return;
+  if (!values.name) return { error: "Informe o nome." };
   let profId = id;
   if (id) await db.update(s.professionals).set(values).where(eq(s.professionals.id, id));
   else [{ id: profId }] = await db.insert(s.professionals).values(values).returning({ id: s.professionals.id });
@@ -146,8 +163,24 @@ export async function saveProfessionalAction(f: FormData) {
     if (chosen.length)
       await db.insert(s.professionalServices).values(chosen.map((serviceId) => ({ professionalId: profId, serviceId })));
   }
-  revalidatePath("/admin/profissionais");
+  revalidatePath("/admin", "layout");
   if (!id) redirect(`/admin/profissionais/${profId}`);
+  return { ok: "Salvo." };
+}
+
+/** Exclui o profissional. Se já tem agendamentos no histórico, só desativa. */
+export async function deleteProfessionalAction(_: ActionState, f: FormData): Promise<ActionState> {
+  const db = await requireAdmin();
+  const id = num(f, "id");
+  const [used] = await db.select({ id: s.appointments.id }).from(s.appointments).where(eq(s.appointments.professionalId, id)).limit(1);
+  if (used) {
+    await db.update(s.professionals).set({ active: false }).where(eq(s.professionals.id, id));
+    revalidatePath("/admin", "layout");
+    return { ok: "Tem agendamentos no histórico, então foi desativado (não aparece mais para agendar)." };
+  }
+  await db.delete(s.professionals).where(eq(s.professionals.id, id));
+  revalidatePath("/admin", "layout");
+  redirect("/admin/profissionais");
 }
 
 /** Recebe linhas "weekday-N" com texto tipo "09:00-12:00, 13:00-19:00". */
@@ -194,13 +227,14 @@ export async function deleteTimeOffAction(f: FormData) {
 
 // ---------- Clientes ----------
 
-export async function saveCustomerAction(f: FormData) {
+export async function saveCustomerAction(_: ActionState, f: FormData): Promise<ActionState> {
   const db = await requireAdmin();
   await db
     .update(s.customers)
     .set({ name: str(f, "name"), notes: str(f, "notes") })
     .where(eq(s.customers.id, num(f, "id")));
   revalidatePath(`/admin/clientes/${num(f, "id")}`);
+  return { ok: "Salvo." };
 }
 
 // ---------- Conversas ----------

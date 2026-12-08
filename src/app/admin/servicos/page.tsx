@@ -1,12 +1,14 @@
 import { getDb } from "@/db";
 import { listServices } from "@/lib/booking";
-import { saveServiceAction } from "../actions";
+import { StatusForm } from "@/components/status-form";
+import { deleteServiceAction, saveServiceAction } from "../actions";
 
 type Svc = Awaited<ReturnType<typeof listServices>>[number];
 
 function ServiceForm({ svc }: { svc?: Svc }) {
   return (
-    <form action={saveServiceAction} className="grid items-end gap-2 md:grid-cols-[2fr_1fr_1fr_auto_3fr_auto_auto]">
+    <div className="flex flex-wrap items-end gap-2 border-b border-stone-100 pb-2 last:border-0">
+    <StatusForm action={saveServiceAction} className="grid flex-1 items-end gap-2 md:grid-cols-[2fr_1fr_1fr_auto_3fr_auto_auto_auto]">
       <input type="hidden" name="id" value={svc?.id ?? ""} />
       <div>
         {!svc && <label className="label">Nome</label>}
@@ -31,7 +33,14 @@ function ServiceForm({ svc }: { svc?: Svc }) {
         <input type="checkbox" name="active" defaultChecked={svc ? svc.active : true} /> ativo
       </label>
       <button className={svc ? "btn-ghost" : "btn"}>{svc ? "Salvar" : "Adicionar"}</button>
-    </form>
+    </StatusForm>
+    {svc && (
+      <StatusForm action={deleteServiceAction} confirm={`Excluir o serviço "${svc.name}"?`} className="flex items-end gap-2">
+        <input type="hidden" name="id" value={svc.id} />
+        <button className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50">Excluir</button>
+      </StatusForm>
+    )}
+    </div>
   );
 }
 

@@ -1,10 +1,12 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, eq, gte } from "drizzle-orm";
 import { getDb } from "@/db";
 import * as s from "@/db/schema";
 import { listServices } from "@/lib/booking";
 import { fmtDateTime, hhmm, weekdayName } from "@/lib/time";
-import { deleteTimeOffAction, saveProfessionalAction } from "../../actions";
+import { StatusForm } from "@/components/status-form";
+import { deleteProfessionalAction, deleteTimeOffAction, saveProfessionalAction } from "../../actions";
 import { TimeOffForm } from "../time-off-form";
 import { HoursForm } from "./hours-form";
 
@@ -30,10 +32,18 @@ export default async function ProfissionalPage({ params }: PageProps<"/admin/pro
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">{p.name}</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href="/admin/profissionais" className="btn-ghost">← Profissionais</Link>
+        <h1 className="text-xl font-semibold">{p.name}</h1>
+        {!p.active && <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-600">inativo</span>}
+        <StatusForm action={deleteProfessionalAction} confirm={`Excluir ${p.name}? Se tiver agendamentos no histórico, será só desativado.`} className="ml-auto flex items-center gap-2">
+          <input type="hidden" name="id" value={p.id} />
+          <button className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50">Excluir profissional</button>
+        </StatusForm>
+      </div>
       <section className="card">
         <h2 className="mb-3 font-semibold">Dados e serviços</h2>
-        <form action={saveProfessionalAction} className="space-y-3">
+        <StatusForm action={saveProfessionalAction} className="space-y-3">
           <input type="hidden" name="id" value={p.id} />
           <input type="hidden" name="servicesForm" value="1" />
           <div className="flex flex-wrap gap-3">
@@ -53,8 +63,8 @@ export default async function ProfissionalPage({ params }: PageProps<"/admin/pro
               </label>
             ))}
           </div>
-          <button className="btn">Salvar</button>
-        </form>
+          <button className="btn mr-3">Salvar</button>
+        </StatusForm>
       </section>
       <section className="card">
         <h2 className="mb-1 font-semibold">Horário de trabalho</h2>

@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import * as s from "@/db/schema";
 import { appointmentDetails } from "@/lib/booking";
 import { fmtDateTime, fmtMoney } from "@/lib/time";
+import { StatusForm } from "@/components/status-form";
 import { saveCustomerAction } from "../../actions";
 
 const STATUS: Record<string, string> = { booked: "Aguardando", confirmed: "Confirmado", done: "Atendido", no_show: "Faltou", cancelled: "Cancelado" };
@@ -25,7 +26,7 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
         <a href={`https://wa.me/${c.phone}`} target="_blank" className="btn-ghost">Abrir no WhatsApp ↗</a>
       </div>
       <section className="card">
-        <form action={saveCustomerAction} className="space-y-3">
+        <StatusForm action={saveCustomerAction} className="space-y-3">
           <input type="hidden" name="id" value={c.id} />
           <div className="flex flex-wrap gap-3">
             <div><label className="label">Nome</label><input name="name" defaultValue={c.name} className="input" /></div>
@@ -33,8 +34,8 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
             <div><label className="label">Total gasto</label><input value={fmtMoney(spent)} readOnly className="input bg-stone-50" /></div>
           </div>
           <div><label className="label">Notas internas (o cliente não vê)</label><textarea name="notes" defaultValue={c.notes} rows={3} className="input" /></div>
-          <button className="btn">Salvar</button>
-        </form>
+          <button className="btn mr-3">Salvar</button>
+        </StatusForm>
       </section>
       <section className="card">
         <h2 className="mb-3 font-semibold">Histórico</h2>
