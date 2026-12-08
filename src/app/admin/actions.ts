@@ -11,10 +11,11 @@ import {
   BookingError,
   bookAppointment,
   cancelAppointment,
+  findSlots,
   upsertCustomer,
 } from "@/lib/booking";
 import { handleIncoming, sendToCustomer, staffReply } from "@/lib/conversation";
-import { fmtDateLong, localToDate, parseHHMM, parseLocalDateTime } from "@/lib/time";
+import { fmtDateLong, fmtTime, localIso, localToDate, parseHHMM, parseLocalDateTime } from "@/lib/time";
 
 async function requireAdmin() {
   const jar = await cookies();
@@ -30,8 +31,27 @@ export type ActionState = { error?: string; ok?: string } | undefined;
 
 // ---------- Agenda ----------
 
+/** Horários livres de todos os profissionais do serviço no dia (painel ignora antecedência e limite de dias). */
+export async function adminSlotsAction(serviceId: number, date: string) {
+  const db = await requireAdmin();
+  if (!serviceId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+  try {
+    const slots = await findSlots(db, { serviceId, date, ignoreLimits: true });
+    return slots.map((x) => ({
+      professionalId: x.professionalId,
+      professionalName: x.professionalName,
+      start: localIso(x.start),
+      label: fmtTime(x.start),
+    }));
+  } catch (e) {
+    if (e instanceof BookingError) return [];
+    throw e;
+  }
+}
+
 export async function createAppointmentAction(_: ActionState, f: FormData): Promise<ActionState> {
   const db = await requireAdmin();
+  if (!str(f, "time")) return { error: "Escolha um horário na tabela." };
   const start = parseLocalDateTime(`${str(f, "date")}T${str(f, "time")}`);
   if (!start) return { error: "Data ou hora inválida." };
   try {

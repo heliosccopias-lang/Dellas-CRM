@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { SlotTable } from "@/components/slot-table";
 
 type Prof = { id: number; name: string };
 type Service = { id: number; name: string; durationMin: number; priceCents: number; priceFrom: boolean; description: string; professionals: Prof[] };
@@ -81,9 +82,6 @@ export function BookingWizard() {
       </div>
     );
 
-  const unique = new Map<string, Slot[]>();
-  for (const s of slots ?? []) unique.set(s.label, [...(unique.get(s.label) ?? []), s]);
-
   return (
     <div className="space-y-5">
       <header className="text-center">
@@ -138,21 +136,11 @@ export function BookingWizard() {
         <section className="card">
           <h2 className="mb-2 text-sm font-semibold text-stone-500">3. Horário</h2>
           {slots === null && <p className="text-sm text-stone-400">Buscando horários…</p>}
-          {slots?.length === 0 && <p className="text-sm text-stone-500">Sem horários livres neste dia. Tente outro dia.</p>}
-          <div className="grid grid-cols-4 gap-2">
-            {[...unique].map(([label, list]) => (
-              <button
-                key={label}
-                onClick={() => setSlot(list[0])}
-                className={`rounded-lg border py-2 text-sm ${slot?.label === label ? "border-brand-500 bg-brand-600 text-white" : "border-stone-200 hover:bg-stone-50"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {slot && !prof && service.professionals.length > 1 && (
-            <p className="mt-2 text-xs text-stone-500">Com {slot.professionalName}</p>
+          {slots && slots.length > 0 && (
+            <SlotTable slots={slots} professionals={service.professionals} selected={slot} onSelect={setSlot} />
           )}
+          {slots?.length === 0 && <p className="text-sm text-stone-500">Sem horários livres neste dia. Tente outro dia.</p>}
+          {slot && <p className="mt-2 text-sm text-stone-600">Escolhido: {slot.label} com {slot.professionalName}</p>}
         </section>
       )}
 
@@ -162,7 +150,7 @@ export function BookingWizard() {
           <input className="input" placeholder="Seu nome" value={name} onChange={(e) => setName(e.target.value)} />
           <input className="input" placeholder="WhatsApp com DDD" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           <button className="btn w-full" disabled={busy || name.trim().length < 2 || phone.replace(/\D/g, "").length < 10} onClick={book}>
-            {busy ? "Agendando…" : `Confirmar ${slot.label}`}
+            {busy ? "Agendando…" : `Confirmar ${slot.label} com ${slot.professionalName}`}
           </button>
         </section>
       )}
