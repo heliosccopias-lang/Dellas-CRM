@@ -7,6 +7,7 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { PipelinePage } from '../features/pipeline/PipelinePage'
 import { PrintShopsPage } from '../features/print-shops/PrintShopsPage'
 import { ProspectingPage } from '../features/prospecting/ProspectingPage'
+import { PostSalesPage } from '../features/post-sales/PostSalesPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -29,8 +30,8 @@ export const router = createBrowserRouter([
       { path: 'crm', element: <PipelinePage /> },
       { path: 'propostas', element: <PipelinePage key="propostas" proposalsOnly /> },
       { path: 'graficas', element: <PrintShopsPage /> },
-      { path: 'pos-venda', element: <Placeholder title="Assinaturas & Pós-Venda" badge="Pós-venda" /> },
-      { path: 'chamados', element: <Placeholder title="Chamados de Suporte" badge="Pós-venda" /> },
+      { path: 'pos-venda', element: <PostSalesPage mode="assinaturas" /> },
+      { path: 'chamados', element: <PostSalesPage mode="chamados" /> },
       { path: 'gestao', element: <Placeholder title="Painel de Gestão Comercial" badge="Exclusivo gestor comercial" /> },
       { path: 'atividades', element: <Placeholder title="Atividades Comerciais" badge="Agenda comercial" /> },
       { path: 'configuracoes', element: <Placeholder title="Configurações" badge="Sistema" /> },

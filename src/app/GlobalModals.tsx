@@ -3,6 +3,8 @@ import { PrintShop360Modal } from '../features/print-shops/PrintShop360Modal'
 import { PrintShopForm } from '../features/print-shops/PrintShopForm'
 import { DossierModal } from '../features/prospecting/DossierModal'
 import { NewProspectModal } from '../features/prospecting/NewProspectModal'
+import { SubscriptionForm } from '../features/post-sales/SubscriptionForm'
+import { TicketForm } from '../features/post-sales/TicketForm'
 import { useUi } from '../store/ui'
 
 /** Modais abertos de qualquer lugar (menu "+ CRIAR", busca global, cards). */
@@ -23,6 +25,10 @@ export function GlobalModals() {
       return <DossierModal key={modal.id} id={modal.id} schedule={modal.schedule} onClose={close} />
     case 'new-prospect':
       return <NewProspectModal onClose={close} />
+    case 'new-subscription':
+      return <SubscriptionForm printShopId={modal.printShopId} onClose={close} />
+    case 'new-ticket':
+      return <TicketForm subscriptionId={modal.subscriptionId} onClose={close} />
     default:
       return null
   }
