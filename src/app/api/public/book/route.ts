@@ -1,0 +1,44 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getDb } from "@/db";
+import { BookingError, bookAppointment, upsertCustomer } from "@/lib/booking";
+import { sendToCustomer } from "@/lib/conversation";
+import { fmtDateTime, parseLocalDateTime } from "@/lib/time";
+
+const Body = z.object({
+  serviceId: z.number().int(),
+  professionalId: z.number().int().optional(),
+  start: z.string(),
+  name: z.string().trim().min(2).max(80),
+  phone: z.string().trim().min(10).max(20),
+});
+
+export async function POST(req: Request) {
+  const parsed = Body.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Preencha nome e WhatsApp." }, { status: 400 });
+  const b = parsed.data;
+  const start = parseLocalDateTime(b.start);
+  if (!start) return NextResponse.json({ error: "Horário inválido." }, { status: 400 });
+  try {
+    const db = await getDb();
+    const customer = await upsertCustomer(db, b.phone, b.name);
+    const appt = await bookAppointment(db, {
+      customerId: customer.id,
+      serviceId: b.serviceId,
+      professionalId: b.professionalId,
+      start,
+      source: "web",
+    });
+    const when = fmtDateTime(appt.startAt);
+    await sendToCustomer(
+      db,
+      customer.phone,
+      `Oi, ${b.name.split(" ")[0]}! Seu horário está marcado: ${appt.serviceName} com ${appt.professionalName}, ${when}. Se precisar remarcar ou cancelar, é só responder aqui.`,
+      "system",
+    ).catch((e) => console.error("[book] confirmação não enviada", e));
+    return NextResponse.json({ ok: true, appointment: { id: appt.id, when, service: appt.serviceName, professional: appt.professionalName } });
+  } catch (e) {
+    if (e instanceof BookingError) return NextResponse.json({ error: e.message }, { status: 409 });
+    throw e;
+  }
+}

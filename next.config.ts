@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  serverExternalPackages: ["@electric-sql/pglite", "pg"],
+  // As migrações do banco rodam no servidor; garante que a pasta vá junto no deploy
+  outputFileTracingIncludes: { "/**": ["./drizzle/**/*"] },
   turbopack: {
     rules: {
       "*.css": {
