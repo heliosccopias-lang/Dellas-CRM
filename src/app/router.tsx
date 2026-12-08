@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import { AppLayout } from './AppLayout'
 import { Placeholder } from '../features/Placeholder'
 import { LoginPage } from '../features/auth/LoginPage'
+import { PipelinePage } from '../features/pipeline/PipelinePage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -23,8 +24,8 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <DashboardPage /> },
       { path: 'prospeccao', element: <Placeholder title="Prospecção de Gráficas" badge="Prospecção inteligente com IA" /> },
-      { path: 'crm', element: <Placeholder title="CRM de Vendas — Agenda Fit" badge="Funil comercial · gráficas" /> },
-      { path: 'propostas', element: <Placeholder title="Propostas" badge="Funil comercial · gráficas" /> },
+      { path: 'crm', element: <PipelinePage /> },
+      { path: 'propostas', element: <PipelinePage key="propostas" proposalsOnly /> },
       { path: 'graficas', element: <Placeholder title="Gráficas & Contas" badge="Gestão unificada de gráficas" /> },
       { path: 'pos-venda', element: <Placeholder title="Assinaturas & Pós-Venda" badge="Pós-venda" /> },
       { path: 'chamados', element: <Placeholder title="Chamados de Suporte" badge="Pós-venda" /> },
