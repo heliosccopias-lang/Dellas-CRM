@@ -16,9 +16,11 @@ export function Topbar() {
       <IconButton label="Abrir menu" className="lg:hidden" onClick={() => setMobileNav(true)}>
         <Menu size={18} />
       </IconButton>
-      <IconButton label="Abrir/fechar menu lateral" className="hidden lg:inline-flex" onClick={toggle}>
-        <PanelLeft size={18} />
-      </IconButton>
+      <span className="hidden lg:contents">
+        <IconButton label="Abrir/fechar menu lateral" onClick={toggle}>
+          <PanelLeft size={18} />
+        </IconButton>
+      </span>
       <button
         type="button"
         onClick={() => setPalette(true)}
@@ -32,10 +34,12 @@ export function Topbar() {
       <CreateMenu />
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
         <TenantSwitcher />
-        <IconButton label="Notificações" className="hidden sm:inline-flex">
-          <Bell size={18} />
-          {hasAlerts && <span className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-brand ring-2 ring-white" aria-hidden />}
-        </IconButton>
+        <span className="hidden sm:contents">
+          <IconButton label="Notificações">
+            <Bell size={18} />
+            {hasAlerts && <span className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-brand ring-2 ring-white" aria-hidden />}
+          </IconButton>
+        </span>
         <UserMenu />
       </div>
     </header>

@@ -10,6 +10,7 @@ import { PostSalesPage } from '../features/post-sales/PostSalesPage'
 import { ManagementPage } from '../features/management/ManagementPage'
 import { ActivitiesPage } from '../features/activities/ActivitiesPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
+import { StyleguidePage } from '../features/styleguide/StyleguidePage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -19,6 +20,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
+  { path: '/styleguide', element: <StyleguidePage /> },
   {
     path: '/',
     element: (
