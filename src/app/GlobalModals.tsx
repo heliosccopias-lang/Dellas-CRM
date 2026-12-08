@@ -1,6 +1,8 @@
 import { OpportunityForm, OpportunityModal } from '../components/crm'
 import { PrintShop360Modal } from '../features/print-shops/PrintShop360Modal'
 import { PrintShopForm } from '../features/print-shops/PrintShopForm'
+import { DossierModal } from '../features/prospecting/DossierModal'
+import { NewProspectModal } from '../features/prospecting/NewProspectModal'
 import { useUi } from '../store/ui'
 
 /** Modais abertos de qualquer lugar (menu "+ CRIAR", busca global, cards). */
@@ -17,6 +19,10 @@ export function GlobalModals() {
       return <PrintShop360Modal key={modal.id} id={modal.id} onClose={close} />
     case 'new-print-shop':
       return <PrintShopForm onClose={close} />
+    case 'dossier':
+      return <DossierModal key={modal.id} id={modal.id} schedule={modal.schedule} onClose={close} />
+    case 'new-prospect':
+      return <NewProspectModal onClose={close} />
     default:
       return null
   }

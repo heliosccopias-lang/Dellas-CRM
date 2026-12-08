@@ -6,6 +6,7 @@ import { Placeholder } from '../features/Placeholder'
 import { LoginPage } from '../features/auth/LoginPage'
 import { PipelinePage } from '../features/pipeline/PipelinePage'
 import { PrintShopsPage } from '../features/print-shops/PrintShopsPage'
+import { ProspectingPage } from '../features/prospecting/ProspectingPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -24,7 +25,7 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <DashboardPage /> },
-      { path: 'prospeccao', element: <Placeholder title="Prospecção de Gráficas" badge="Prospecção inteligente com IA" /> },
+      { path: 'prospeccao', element: <ProspectingPage /> },
       { path: 'crm', element: <PipelinePage /> },
       { path: 'propostas', element: <PipelinePage key="propostas" proposalsOnly /> },
       { path: 'graficas', element: <PrintShopsPage /> },

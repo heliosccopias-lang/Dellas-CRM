@@ -8,7 +8,7 @@ export type GlobalModal =
   | { kind: 'new-print-shop' }
   | { kind: 'opportunity'; id: string; tab?: 'resumo' | 'dossie' | 'proposta' | 'historico' }
   | { kind: 'print-shop'; id: string }
-  | { kind: 'dossier'; id: string }
+  | { kind: 'dossier'; id: string; schedule?: boolean }
 
 interface UiState {
   modal: GlobalModal | null
