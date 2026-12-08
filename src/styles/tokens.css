@@ -1,0 +1,46 @@
+/* SCsync CRM — design tokens
+   Paleta: LARANJA, PRETO e BRANCO (pedido do cliente).
+   Estrutura dos tokens segue o prompt 01-crm-adaptado.md, com o azul trocado por laranja
+   e o azul-marinho trocado por preto. */
+:root {
+  --bg-gradient-from: #fff1e6;
+  --bg-gradient-to: #fafaf9;
+  --surface: rgba(255, 255, 255, 0.8);
+  --surface-solid: #ffffff;
+  --surface-muted: #f6f4f1;
+  --border: #ebe5df;
+
+  --dark-950: #111111; /* preto — superfícies de contraste */
+  --dark-800: #262626;
+  --accent-600: #f26b1d; /* laranja — destaque */
+  --accent-700: #d8560c;
+  --accent-300: #f9b388;
+  --accent-100: #fde0cc;
+  --accent-50: #fff2e8;
+  --accent-ink: #b4470b; /* laranja escuro para TEXTO sobre branco (contraste AA) */
+  --on-accent: #111111; /* texto sobre laranja: preto (contraste 6,2:1) */
+  --money: #c4500f; /* valores monetários e gráficos */
+
+  --text-strong: #111111;
+  --text: #3a3a3a;
+  --text-muted: #6e6a66;
+
+  --danger: #d92d3a;
+  --danger-50: #fdecee;
+  --warning: #d69e00;
+  --warning-50: #fff6d6;
+
+  --radius-card: 24px;
+  --radius-inner: 18px;
+  --shadow-soft: 0 1px 2px rgba(17, 17, 17, 0.05);
+  --shadow-pop: 0 12px 40px rgba(17, 17, 17, 0.18);
+}
+
+/* Escala por etapa do funil (Contato → Visita → Proposta → Ganho): laranja claro → laranja forte → preto */
+:root {
+  --stage-1: #f9b388;
+  --stage-2: #f68f4f;
+  --stage-3: #f26b1d;
+  --stage-4: #c4500f;
+  --stage-5: #111111;
+}

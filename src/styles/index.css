@@ -1,0 +1,107 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+@import "./tokens.css";
+
+@theme {
+  --font-sans: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  --color-surface: var(--surface);
+  --color-surface-solid: var(--surface-solid);
+  --color-surface-muted: var(--surface-muted);
+  --color-line: var(--border);
+  --color-dark-950: var(--dark-950);
+  --color-dark-800: var(--dark-800);
+  --color-brand: var(--accent-600);
+  --color-brand-700: var(--accent-700);
+  --color-brand-300: var(--accent-300);
+  --color-brand-100: var(--accent-100);
+  --color-brand-50: var(--accent-50);
+  --color-money: var(--money);
+  --color-brand-ink: var(--accent-ink);
+  --color-on-brand: var(--on-accent);
+  --color-ink: var(--text-strong);
+  --color-body: var(--text);
+  --color-muted: var(--text-muted);
+  --color-danger: var(--danger);
+  --color-danger-50: var(--danger-50);
+  --color-warning: var(--warning);
+  --color-warning-50: var(--warning-50);
+  --radius-card: var(--radius-card);
+  --radius-inner: var(--radius-inner);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: linear-gradient(160deg, var(--bg-gradient-from), var(--bg-gradient-to) 60%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Padrão hachurado (listras diagonais 45°) */
+.hatch {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--accent-300) 0 2px,
+    transparent 2px 8px
+  );
+}
+.hatch-soft {
+  background-image: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--accent-300) 45%, transparent) 0 2px,
+    transparent 2px 9px
+  );
+}
+.hatch-danger {
+  background-image: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--danger) 55%, transparent) 0 2px,
+    transparent 2px 8px
+  );
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-600);
+  outline-offset: 2px;
+}
+
+.scroll-thin::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--accent-100);
+  border-radius: 9999px;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-in {
+  animation: fade-in 180ms ease-out;
+}
+
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-muted) 0, #fff 50%, var(--surface-muted) 100%);
+  background-size: 800px 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
