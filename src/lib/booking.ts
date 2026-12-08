@@ -228,6 +228,7 @@ export async function appointmentDetails(db: DB, where: ReturnType<typeof and>) 
       customerName: s.customers.name,
       customerPhone: s.customers.phone,
       reminderSentAt: s.appointments.reminderSentAt,
+      createdAt: s.appointments.createdAt,
     })
     .from(s.appointments)
     .innerJoin(s.services, eq(s.services.id, s.appointments.serviceId))

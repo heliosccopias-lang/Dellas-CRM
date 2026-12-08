@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import * as s from "@/db/schema";
 import { appointmentDetails, listServices } from "@/lib/booking";
@@ -21,11 +21,29 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
   const today = localDateStr(new Date());
   const date = typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : today;
   const db = await getDb();
-  const profs = await db.select().from(s.professionals).where(eq(s.professionals.active, true)).orderBy(asc(s.professionals.name));
   const appts = await appointmentDetails(
     db,
     and(gte(s.appointments.startAt, localToDate(date, 0)), lt(s.appointments.startAt, localToDate(addDays(date, 1), 0))),
   );
+  // profissionais ativos + qualquer um que tenha horário neste dia
+  const allProfs = await db.select().from(s.professionals).orderBy(asc(s.professionals.name));
+  const profs = allProfs.filter((p) => p.active || appts.some((a) => a.professionalId === p.id));
+
+  // Próximos agendamentos (de agora em diante), para nada ficar escondido em outro dia
+  const now = new Date();
+  const upcoming = await appointmentDetails(
+    db,
+    and(gte(s.appointments.startAt, now), inArray(s.appointments.status, ["booked", "confirmed"])),
+  );
+
+  // Quantidade por dia nos próximos 14 dias, para a faixa de dias
+  const stripStart = today;
+  const stripDays = Array.from({ length: 14 }, (_, i) => addDays(stripStart, i));
+  const countByDay = new Map<string, number>();
+  for (const a of upcoming) {
+    const k = localDateStr(a.startAt);
+    countByDay.set(k, (countByDay.get(k) ?? 0) + 1);
+  }
   const services = await listServices(db);
 
   // Números do mês
@@ -53,6 +71,47 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
         <Stat label="Confirmados" value={String(stats.confirmed)} />
         <Stat label="Faltas no mês" value={`${stats.noShow} (${fmtMoney(stats.noShowValue)})`} />
       </div>
+
+      <section className="card">
+        <div className="mb-3 flex items-center gap-2">
+          <h2 className="font-semibold">Próximos agendamentos</h2>
+          <span className="rounded-full bg-brand-100 px-2 text-xs text-brand-700">{upcoming.length}</span>
+        </div>
+        <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
+          {stripDays.map((dd) => {
+            const n = countByDay.get(dd) ?? 0;
+            return (
+              <Link
+                key={dd}
+                href={`/admin?d=${dd}`}
+                className={`flex w-16 shrink-0 flex-col items-center rounded-lg border py-1.5 text-xs ${dd === date ? "border-brand-500 bg-brand-600 text-white" : "border-stone-200 hover:bg-stone-50"}`}
+              >
+                <span className="capitalize">{fmtDateLong(dd).split(",")[0].slice(0, 3)}</span>
+                <span className="text-base font-semibold">{dd.slice(8)}/{dd.slice(5, 7)}</span>
+                <span className={n ? "font-medium" : "opacity-50"}>{n ? `${n} hor.` : "livre"}</span>
+              </Link>
+            );
+          })}
+        </div>
+        {!upcoming.length && <p className="text-sm text-stone-400">Nenhum agendamento futuro.</p>}
+        <ul className="max-h-72 divide-y divide-stone-100 overflow-y-auto text-sm">
+          {upcoming.slice(0, 50).map((a) => {
+            const isNew = now.getTime() - a.createdAt.getTime() < 24 * 3600_000;
+            return (
+              <li key={a.id}>
+                <Link href={`/admin?d=${localDateStr(a.startAt)}`} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2 hover:bg-brand-50/50">
+                  <span className="w-32 font-medium capitalize">{fmtDateLong(localDateStr(a.startAt))} {fmtTime(a.startAt)}</span>
+                  <span className="flex-1">{a.serviceName} · {a.professionalName}</span>
+                  <span className="text-stone-600">{a.customerName || a.customerPhone}</span>
+                  <span className="text-xs text-stone-400">{SOURCE[a.source] ?? a.source}</span>
+                  {isNew && <span className="rounded-full bg-brand-600 px-2 text-xs text-white">novo</span>}
+                  <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS[a.status]?.[1]}`}>{STATUS[a.status]?.[0]}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       <div className="flex flex-wrap items-center gap-2">
         <Link className="btn-ghost" href={`/admin?d=${addDays(date, -1)}`}>←</Link>
