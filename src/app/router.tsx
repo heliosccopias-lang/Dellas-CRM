@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import { AppLayout } from './AppLayout'
 import { Placeholder } from '../features/Placeholder'
 import { LoginPage } from '../features/auth/LoginPage'
+import { DashboardPage } from '../features/dashboard/DashboardPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const loggedIn = useStore((s) => s.loggedIn)
@@ -20,7 +21,7 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
-      { index: true, element: <Placeholder title="Painel de Controle" badge="Painel" /> },
+      { index: true, element: <DashboardPage /> },
       { path: 'prospeccao', element: <Placeholder title="Prospecção de Gráficas" badge="Prospecção inteligente com IA" /> },
       { path: 'crm', element: <Placeholder title="CRM de Vendas — Agenda Fit" badge="Funil comercial · gráficas" /> },
       { path: 'propostas', element: <Placeholder title="Propostas" badge="Funil comercial · gráficas" /> },
