@@ -8,6 +8,7 @@ import { PipelinePage } from '../features/pipeline/PipelinePage'
 import { PrintShopsPage } from '../features/print-shops/PrintShopsPage'
 import { ProspectingPage } from '../features/prospecting/ProspectingPage'
 import { PostSalesPage } from '../features/post-sales/PostSalesPage'
+import { ManagementPage } from '../features/management/ManagementPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -32,7 +33,7 @@ export const router = createBrowserRouter([
       { path: 'graficas', element: <PrintShopsPage /> },
       { path: 'pos-venda', element: <PostSalesPage mode="assinaturas" /> },
       { path: 'chamados', element: <PostSalesPage mode="chamados" /> },
-      { path: 'gestao', element: <Placeholder title="Painel de Gestão Comercial" badge="Exclusivo gestor comercial" /> },
+      { path: 'gestao', element: <ManagementPage /> },
       { path: 'atividades', element: <Placeholder title="Atividades Comerciais" badge="Agenda comercial" /> },
       { path: 'configuracoes', element: <Placeholder title="Configurações" badge="Sistema" /> },
       { path: '*', element: <Navigate to="/" replace /> },
