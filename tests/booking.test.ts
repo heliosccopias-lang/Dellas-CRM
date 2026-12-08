@@ -55,6 +55,23 @@ describe("booking", () => {
     expect(await upcomingForCustomer(db, c.id)).toHaveLength(0);
   });
 
+  it("aceita horário fora da grade (ex.: 14:40) e recusa se encostar em outro", async () => {
+    const svcs = await db.select().from(s.services);
+    const svc = svcs.find((x) => x.durationMin === 45)!; // escova, 45 min
+    const c = await upsertCustomer(db, "51999990009", "Dora teste");
+    const d = addDays(day, 1); // quarta
+    const appt = await bookAppointment(db, { customerId: c.id, serviceId: svc.id, start: localToDate(d, 14 * 60 + 40), source: "admin", skipRules: true });
+    expect(fmtTime(appt.startAt)).toBe("14:40");
+    // 15:00 encosta no 14:40-15:25
+    await expect(
+      bookAppointment(db, { customerId: c.id, serviceId: svc.id, start: localToDate(d, 15 * 60), source: "admin", skipRules: true }),
+    ).rejects.toBeInstanceOf(BookingError);
+    // 11:40 + 45 min passa do fim do turno (12:00)
+    await expect(
+      bookAppointment(db, { customerId: c.id, serviceId: svc.id, start: localToDate(d, 11 * 60 + 40), source: "admin", skipRules: true }),
+    ).rejects.toBeInstanceOf(BookingError);
+  });
+
   it("respeita feriado do salão", async () => {
     const [svc] = await db.select().from(s.services);
     const holiday = addDays(day, 7);

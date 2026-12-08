@@ -1,8 +1,8 @@
 import { and, asc, eq, gt, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { DB } from "@/db";
 import * as s from "@/db/schema";
-import { freeSlots, type Interval } from "./availability";
-import { addDays, localDateStr, localToDate } from "./time";
+import { freeSlots, overlaps, type Interval } from "./availability";
+import { addDays, localDateStr, localMinutes, localToDate, localWeekday } from "./time";
 
 export class BookingError extends Error {}
 
@@ -80,6 +80,8 @@ export async function findSlots(
     now?: Date;
     /** painel: ignora antecedência mínima, limite de dias e datas passadas */
     ignoreLimits?: boolean;
+    /** confere só este horário exato, mesmo fora da grade de intervalos (ex.: 14:40) */
+    at?: Date;
   },
 ): Promise<Slot[]> {
   const settings = await getSettings(db);
@@ -104,6 +106,16 @@ export async function findSlots(
       .from(s.workingHours)
       .where(eq(s.workingHours.professionalId, p.id));
     const busy = await busyFor(db, p.id, dayStart, dayEnd, opts.ignoreAppointmentId);
+    if (opts.at) {
+      const startMin = localMinutes(opts.at);
+      const wd = localWeekday(opts.date);
+      const slot = { start: opts.at, end: new Date(opts.at.getTime() + service.durationMin * 60_000) };
+      const inShift = working.some((w) => w.weekday === wd && w.startMin <= startMin && startMin + service.durationMin <= w.endMin);
+      if (inShift && opts.at >= notBefore && !busy.some((b) => overlaps(slot, b))) {
+        out.push({ professionalId: p.id, professionalName: p.name, start: opts.at });
+      }
+      continue;
+    }
     for (const start of freeSlots({
       date: opts.date,
       durationMin: service.durationMin,
@@ -165,6 +177,7 @@ export async function bookAppointment(
     date,
     professionalId: input.professionalId,
     ignoreLimits: input.skipRules,
+    at: input.start,
   });
   const match = slots.find((x) => x.start.getTime() === input.start.getTime());
   if (!match) {
@@ -295,6 +308,7 @@ export async function rescheduleAppointment(
     date: localDateStr(newStart),
     professionalId: opts.professionalId ?? appt.professionalId,
     ignoreAppointmentId: appt.id,
+    at: newStart,
   });
   const match = slots.find((x) => x.start.getTime() === newStart.getTime());
   if (!match) throw new BookingError("Esse horário não está disponível.");
