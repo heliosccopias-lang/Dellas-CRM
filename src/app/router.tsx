@@ -5,6 +5,7 @@ import { AppLayout } from './AppLayout'
 import { Placeholder } from '../features/Placeholder'
 import { LoginPage } from '../features/auth/LoginPage'
 import { PipelinePage } from '../features/pipeline/PipelinePage'
+import { PrintShopsPage } from '../features/print-shops/PrintShopsPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -26,7 +27,7 @@ export const router = createBrowserRouter([
       { path: 'prospeccao', element: <Placeholder title="Prospecção de Gráficas" badge="Prospecção inteligente com IA" /> },
       { path: 'crm', element: <PipelinePage /> },
       { path: 'propostas', element: <PipelinePage key="propostas" proposalsOnly /> },
-      { path: 'graficas', element: <Placeholder title="Gráficas & Contas" badge="Gestão unificada de gráficas" /> },
+      { path: 'graficas', element: <PrintShopsPage /> },
       { path: 'pos-venda', element: <Placeholder title="Assinaturas & Pós-Venda" badge="Pós-venda" /> },
       { path: 'chamados', element: <Placeholder title="Chamados de Suporte" badge="Pós-venda" /> },
       { path: 'gestao', element: <Placeholder title="Painel de Gestão Comercial" badge="Exclusivo gestor comercial" /> },
