@@ -10,6 +10,7 @@ type Step = 1 | 2 | 3;
 
 const money = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const WD = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const MON = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const WD_LONG = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const STEPS = ["Serviço", "Dia e horário", "Seus dados"];
 
@@ -18,7 +19,7 @@ function nextDays(n: number) {
   const now = new Date(Date.now() - 3 * 3600_000);
   return Array.from({ length: n }, (_, i) => {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + i));
-    return { iso: d.toISOString().slice(0, 10), wd: WD[d.getUTCDay()], day: d.getUTCDate() };
+    return { iso: d.toISOString().slice(0, 10), wd: WD[d.getUTCDay()], day: d.getUTCDate(), mon: MON[d.getUTCMonth()] };
   });
 }
 
@@ -45,6 +46,7 @@ export function BookingWizard() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
+  const [allDays, setAllDays] = useState(false);
   const [done, setDone] = useState<{ when: string; service: string; professional: string } | null>(null);
   const top = useRef<HTMLDivElement>(null);
 
@@ -52,7 +54,8 @@ export function BookingWizard() {
     fetch("/api/public/services").then((r) => r.json()).then(setInfo);
   }, []);
 
-  const days = useMemo(() => nextDays(Math.min(info?.business.maxDaysAhead ?? 14, 21)), [info]);
+  // hoje + os próximos dias, até o limite de Configurações (no máximo 20)
+  const days = useMemo(() => nextDays(Math.min((info?.business.maxDaysAhead ?? 14) + 1, 20)), [info]);
 
   // Troca de passo: grava no histórico (para o "voltar" do celular) e sobe a tela.
   // O Next.js usa o state do histórico para ele, então a pilha de passos fica aqui.
@@ -219,18 +222,25 @@ export function BookingWizard() {
               {service.professionals.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           )}
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
-            {days.map((d) => (
+          {/* 10 dias à vista, 5 por linha, sem rolar para o lado */}
+          <div className="grid grid-cols-5 gap-1.5">
+            {days.slice(0, allDays ? days.length : 10).map((d) => (
               <button
                 key={d.iso}
                 onClick={() => { setDate(d.iso); setError(""); }}
-                className={`flex w-14 shrink-0 flex-col items-center rounded-lg border py-2 ${date === d.iso ? "border-brand-500 bg-brand-600 text-white" : "border-stone-200 hover:bg-stone-50"}`}
+                className={`flex flex-col items-center rounded-lg border py-1.5 ${date === d.iso ? "border-brand-500 bg-brand-600 text-white" : "border-stone-200 hover:bg-stone-50"}`}
               >
                 <span className="text-xs">{d.wd}</span>
-                <span className="text-lg font-semibold">{d.day}</span>
+                <span className="text-lg font-semibold leading-tight">{d.day}</span>
+                <span className="text-[10px] opacity-70">{d.mon}</span>
               </button>
             ))}
           </div>
+          {days.length > 10 && (
+            <button type="button" onClick={() => setAllDays((v) => !v)} className="mt-2 text-sm text-brand-700 underline-offset-2 hover:underline">
+              {allDays ? "Ver menos dias" : "Ver mais dias →"}
+            </button>
+          )}
 
           <div className="mt-3 min-h-24">
             {!date && <p className="text-sm text-stone-500">Toque num dia para ver os horários livres.</p>}
