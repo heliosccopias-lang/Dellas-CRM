@@ -3,19 +3,22 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { getDb } from "@/db";
 import * as s from "@/db/schema";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth";
 import {
   BookingError,
+  appointmentDetails,
   bookAppointment,
   cancelAppointment,
   findSlots,
+  getSettings,
+  rescheduleAppointment,
   upsertCustomer,
 } from "@/lib/booking";
 import { handleIncoming, sendToCustomer, staffReply } from "@/lib/conversation";
-import { fmtDateLong, fmtTime, localIso, localToDate, parseHHMM, parseLocalDateTime } from "@/lib/time";
+import { addDays, fmtDateLong, fmtTime, localIso, localToDate, parseHHMM, parseLocalDateTime } from "@/lib/time";
 
 async function requireAdmin() {
   const jar = await cookies();
@@ -102,6 +105,99 @@ export async function setAppointmentStatusAction(f: FormData) {
     await db.update(s.appointments).set({ status }).where(eq(s.appointments.id, id));
   }
   revalidatePath("/admin");
+}
+
+/** Remarca (novo dia, hora e/ou profissional). No painel vale encaixe fora da grade de horários. */
+export async function rescheduleAppointmentAction(_: ActionState, f: FormData): Promise<ActionState> {
+  const db = await requireAdmin();
+  const date = str(f, "date");
+  const time = str(f, "time");
+  const start = parseLocalDateTime(`${date}T${time}`);
+  if (!start) return { error: "Informe data e hora." };
+  try {
+    const u = await rescheduleAppointment(db, num(f, "id"), start, {
+      professionalId: num(f, "professionalId") || undefined,
+      skipRules: true,
+    });
+    if (f.get("notify") === "on") {
+      const [c] = await db.select().from(s.customers).where(eq(s.customers.id, u.customerId));
+      if (c) {
+        await sendToCustomer(
+          db,
+          c.phone,
+          `Oi${c.name ? `, ${c.name.split(" ")[0]}` : ""}! Seu horário foi remarcado: ${u.serviceName} com ${u.professionalName}, ${fmtDateLong(date)} às ${time}.`,
+          "staff",
+        );
+      }
+    }
+  } catch (e) {
+    if (e instanceof BookingError) return { error: e.message };
+    throw e;
+  }
+  revalidatePath("/admin");
+  return { ok: "Remarcado." };
+}
+
+/** Bloqueia um horário de um profissional (almoço, compromisso, folga) direto da agenda. */
+export async function blockTimeAction(_: ActionState, f: FormData): Promise<ActionState> {
+  const db = await requireAdmin();
+  const date = str(f, "date");
+  const a = parseHHMM(str(f, "startTime"));
+  const b = parseHHMM(str(f, "endTime"));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || a == null || b == null) return { error: "Informe o horário." };
+  if (b <= a) return { error: "O fim precisa ser depois do início." };
+  const profId = num(f, "professionalId") || null;
+  await db.insert(s.timeOff).values({
+    professionalId: profId,
+    startAt: localToDate(date, a),
+    endAt: localToDate(date, b),
+    reason: str(f, "reason") || "Bloqueado",
+  });
+  revalidatePath("/admin");
+  revalidatePath("/admin/profissionais", "layout");
+  return { ok: "Horário bloqueado." };
+}
+
+/** Manda pelo WhatsApp o pedido de confirmação para quem ainda não confirmou no dia. */
+export async function requestConfirmationsAction(_: ActionState, f: FormData): Promise<ActionState> {
+  const db = await requireAdmin();
+  const date = str(f, "date");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Data inválida." };
+  const st = await getSettings(db);
+  const list = await appointmentDetails(
+    db,
+    and(
+      eq(s.appointments.status, "booked"),
+      gte(s.appointments.startAt, new Date()),
+      gte(s.appointments.startAt, localToDate(date, 0)),
+      lt(s.appointments.startAt, localToDate(addDays(date, 1), 0)),
+    ),
+  );
+  const sent: number[] = [];
+  for (const a of list) {
+    const first = a.customerName.split(" ")[0] || "tudo bem";
+    try {
+      await sendToCustomer(
+        db,
+        a.customerPhone,
+        `Oi, ${first}! Passando para confirmar seu horário no ${st.businessName}: ${a.serviceName} com ${a.professionalName}, ${fmtDateLong(date)} às ${fmtTime(a.startAt)}.\n\nVocê confirma? Responda SIM, ou me diga se precisa remarcar ou cancelar.`,
+        "system",
+      );
+      sent.push(a.id);
+    } catch (e) {
+      console.error("[pedir-confirmacao]", a.customerPhone, e);
+    }
+  }
+  if (sent.length) {
+    await db.update(s.appointments).set({ reminderSentAt: new Date() }).where(inArray(s.appointments.id, sent));
+  }
+  revalidatePath("/admin");
+  if (!list.length) return { ok: "Ninguém para cobrar: todos já confirmaram ou o horário já passou." };
+  const failed = list.length - sent.length;
+  if (!sent.length) return { error: "Não consegui enviar pelo WhatsApp. Confira a conexão em Configurações." };
+  return {
+    ok: `Pedido enviado para ${sent.length} cliente${sent.length > 1 ? "s" : ""}.${failed ? ` ${failed} falharam.` : ""}`,
+  };
 }
 
 // ---------- Serviços ----------
@@ -216,6 +312,7 @@ export async function addTimeOffAction(_: ActionState, f: FormData): Promise<Act
   if (endAt <= startAt) return { error: "O fim precisa ser depois do início." };
   await db.insert(s.timeOff).values({ professionalId: profId, startAt, endAt, reason: str(f, "reason") });
   revalidatePath("/admin/profissionais", "layout");
+  revalidatePath("/admin");
   return { ok: "Bloqueio adicionado." };
 }
 
@@ -223,6 +320,7 @@ export async function deleteTimeOffAction(f: FormData) {
   const db = await requireAdmin();
   await db.delete(s.timeOff).where(eq(s.timeOff.id, num(f, "id")));
   revalidatePath("/admin/profissionais", "layout");
+  revalidatePath("/admin");
 }
 
 // ---------- Clientes ----------

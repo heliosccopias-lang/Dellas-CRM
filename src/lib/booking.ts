@@ -291,7 +291,7 @@ export async function rescheduleAppointment(
   db: DB,
   id: number,
   newStart: Date,
-  opts: { customerId?: number; professionalId?: number } = {},
+  opts: { customerId?: number; professionalId?: number; skipRules?: boolean } = {},
 ) {
   const [appt] = await db
     .select()
@@ -309,10 +309,17 @@ export async function rescheduleAppointment(
     date: localDateStr(newStart),
     professionalId: opts.professionalId ?? appt.professionalId,
     ignoreAppointmentId: appt.id,
+    ignoreLimits: opts.skipRules,
     at: newStart,
   });
   const match = slots.find((x) => x.start.getTime() === newStart.getTime());
-  if (!match) throw new BookingError("Esse horário não está disponível.");
+  if (!match) {
+    throw new BookingError(
+      opts.skipRules
+        ? "Horário ocupado ou fora do expediente do profissional (confira em Profissionais)."
+        : "Esse horário não está disponível.",
+    );
+  }
   const dur = appt.endAt.getTime() - appt.startAt.getTime();
   return db.transaction(async (tx) => {
     await lockProfessional(tx as unknown as DB, match.professionalId);
@@ -330,7 +337,8 @@ export async function rescheduleAppointment(
       })
       .where(eq(s.appointments.id, appt.id))
       .returning();
-    return { ...u, professionalName: match.professionalName };
+    const [svc] = await tx.select({ name: s.services.name }).from(s.services).where(eq(s.services.id, u.serviceId));
+    return { ...u, professionalName: match.professionalName, serviceName: svc?.name ?? "" };
   });
 }
 
