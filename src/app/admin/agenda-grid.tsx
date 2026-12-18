@@ -134,8 +134,15 @@ export function AgendaGrid({
                 <div key={p.id} className="min-w-44 flex-1 border-r border-stone-200 last:border-r-0">
                   <div className="sticky top-0 z-10 flex h-10 items-center justify-between gap-2 border-b border-stone-200 bg-white px-2">
                     <span className="truncate text-sm font-semibold">{p.name}</span>
-                    <span className="shrink-0 text-xs text-stone-400">
+                    <span className="flex shrink-0 items-center gap-1.5 text-xs text-stone-400">
                       {active.length ? `${active.length} at.` : shifts.length ? "livre" : "folga"}
+                      <Link
+                        href={`/admin/imprimir?d=${date}&p=${p.id}&g=prof`}
+                        className="rounded px-1 hover:bg-stone-100"
+                        title={`Imprimir a agenda de ${p.name}`}
+                      >
+                        🖨
+                      </Link>
                     </span>
                   </div>
                   <div

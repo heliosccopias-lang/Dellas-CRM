@@ -8,6 +8,7 @@ import { loadAgenda, weekStart, type AgendaAppt } from "@/lib/agenda";
 import { addDays, fmtDateLong, fmtMoney, fmtTime, localDateStr, localMinutes, localToDate, localWeekday } from "@/lib/time";
 import { requestConfirmationsAction } from "./actions";
 import { AgendaGrid } from "./agenda-grid";
+import { agendaQueryString } from "./agenda-query";
 import { NewAppointment } from "./new-appointment";
 import { BLOCK_COLORS, SOURCE, STATUS } from "./status";
 
@@ -93,6 +94,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/admin">) 
         <Link className="btn-ghost" href={href(q, { d: addDays(date, step) })} aria-label="Próximo">→</Link>
         <h1 className="ml-2 text-xl font-semibold first-letter:uppercase">{title}</h1>
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Link href={`/admin/imprimir?${agendaQueryString({ ...q, g: q.p.length === 1 ? "prof" : "geral" })}`} className="btn-ghost">🖨 Imprimir</Link>
+          <a href={`/admin/exportar?${agendaQueryString({ ...q, g: "geral" })}`} className="btn-ghost">⬇ Excel</a>
           <div className="flex rounded-lg border border-stone-300 bg-white p-0.5 text-sm">
             <Link href={href(q, { v: "dia" })} className={`rounded-md px-3 py-1 ${q.v === "dia" ? "bg-brand-600 text-white" : "hover:bg-stone-50"}`}>Dia</Link>
             <Link href={href(q, { v: "semana" })} className={`rounded-md px-3 py-1 ${q.v === "semana" ? "bg-brand-600 text-white" : "hover:bg-stone-50"}`}>Semana</Link>
