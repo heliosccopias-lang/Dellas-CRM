@@ -43,6 +43,7 @@ export function BookingWizard() {
   const [slot, setSlot] = useState<Slot | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
@@ -110,7 +111,7 @@ export function BookingWizard() {
     const r = await fetch("/api/public/book", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ serviceId: service.id, professionalId: slot.professionalId, start: slot.start, name, phone }),
+      body: JSON.stringify({ serviceId: service.id, professionalId: slot.professionalId, start: slot.start, name, phone, message: message.trim() || undefined }),
     });
     const j = await r.json();
     setBusy(false);
@@ -270,6 +271,18 @@ export function BookingWizard() {
           </div>
           <input className="input" placeholder="Seu nome" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
           <input className="input" placeholder="WhatsApp com DDD" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <div>
+            <label className="label" htmlFor="msg">Mensagem para {slot.professionalName.split(" ")[0]} (opcional)</label>
+            <textarea
+              id="msg"
+              className="input min-h-20 resize-y"
+              maxLength={500}
+              placeholder={`Algo que ${slot.professionalName.split(" ")[0]} precisa saber antes do atendimento`}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+            />
+            <p className="mt-1 text-xs text-stone-500">Só {slot.professionalName.split(" ")[0]} vê esta mensagem.</p>
+          </div>
           <button className="btn w-full py-3" disabled={busy || name.trim().length < 2 || phone.replace(/\D/g, "").length < 10} onClick={book}>
             {busy ? "Agendando…" : `Confirmar ${slot.label} com ${slot.professionalName}`}
           </button>

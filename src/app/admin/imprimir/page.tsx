@@ -117,6 +117,9 @@ function Table({ rows, offs, showProf = false }: { rows: Row[]; offs: Off[]; sho
               <td className="py-1.5 pr-2">
                 {l.row.customerName || "—"}
                 {l.row.notes && <div className="text-xs italic">Obs.: {l.row.notes}</div>}
+                {!showProf && l.row.professionalNote && (
+                  <div className="mt-0.5 whitespace-pre-line text-xs">💬 Mensagem do cliente: {l.row.professionalNote}</div>
+                )}
                 {l.row.noShows > 0 && <div className="text-xs">⚠ {l.row.noShows} falta(s) antes</div>}
               </td>
               <td className="whitespace-nowrap py-1.5 pr-2 tabular-nums">{fmtPhone(l.row.customerPhone)}</td>

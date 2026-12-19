@@ -113,6 +113,8 @@ export const appointments = pgTable(
     source: text("source").notNull().default("admin"), // whatsapp | web | admin
     priceCents: integer("price_cents").notNull().default(0),
     notes: text("notes").notNull().default(""),
+    /** Recado do cliente só para a profissional (não sai na agenda geral). */
+    professionalNote: text("professional_note").notNull().default(""),
     reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

@@ -14,6 +14,8 @@ export type AgendaAppt = {
   source: string;
   priceCents: number;
   notes: string;
+  /** recado do cliente só para a profissional */
+  professionalNote: string;
   serviceId: number;
   serviceName: string;
   customerId: number;
@@ -105,6 +107,7 @@ export async function loadAgenda(db: DB, from: string, to: string) {
       source: a.source,
       priceCents: a.priceCents,
       notes: a.notes,
+      professionalNote: a.professionalNote,
       serviceId: a.serviceId,
       serviceName: a.serviceName,
       customerId: a.customerId,

@@ -56,7 +56,9 @@ export async function sendDailyAgendas(db: DB, now = new Date()) {
       ),
     );
     const items = list.map(
-      (a) => `${fmtTime(a.startAt)} ${a.serviceName}, ${a.customerName || a.customerPhone}${a.status === "confirmed" ? " ✓" : ""}`,
+      (a) =>
+        `${fmtTime(a.startAt)} ${a.serviceName}, ${a.customerName || a.customerPhone}${a.status === "confirmed" ? " ✓" : ""}` +
+        (a.professionalNote ? `\n   💬 ${a.professionalNote}` : ""),
     );
     const body = items.length ? items.join("\n") : "Nenhum horário marcado hoje.";
     const full = `Bom dia, ${p.name.split(" ")[0]}! Sua agenda de hoje:\n\n${body}`;

@@ -223,6 +223,7 @@ export function AgendaGrid({
                           <div className="truncate font-semibold">
                             {hhmm(a.startMin)} {a.customerName || a.customerPhone}
                             {a.status === "confirmed" && " ✓"}
+                            {a.professionalNote && " 💬"}
                           </div>
                           {h > 30 && <div className="truncate opacity-80">{a.serviceName}</div>}
                           {h > 48 && (
@@ -494,6 +495,14 @@ function ApptPanel({ a, date, profs, onDone }: { a: AgendaAppt; date: string; pr
         {a.noShows > 0 && <p className="mt-1 text-xs text-red-700">⚠ Já faltou {a.noShows} vez{a.noShows > 1 ? "es" : ""}.</p>}
         {a.notes && <p className="mt-1 text-sm text-stone-600">Obs.: {a.notes}</p>}
       </div>
+      {a.professionalNote && (
+        <div className="mt-3 rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm">
+          <div className="mb-0.5 text-xs font-medium text-brand-700">
+            💬 Mensagem do cliente para {profs.find((p) => p.id === a.professionalId)?.name}
+          </div>
+          <p className="whitespace-pre-line">{a.professionalNote}</p>
+        </div>
+      )}
 
       <div className="mt-4">
         <div className="label">Mudar status</div>

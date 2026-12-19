@@ -166,6 +166,8 @@ export async function bookAppointment(
     professionalId?: number;
     source: "whatsapp" | "web" | "admin";
     notes?: string;
+    /** recado do cliente só para a profissional */
+    professionalNote?: string;
     skipRules?: boolean; // painel: permite encaixe fora das regras de antecedência
   },
 ) {
@@ -204,6 +206,7 @@ export async function bookAppointment(
         source: input.source,
         priceCents: service.priceCents,
         notes: input.notes ?? "",
+        professionalNote: input.professionalNote ?? "",
       })
       .returning();
     return { ...appt, professionalName: match.professionalName, serviceName: service.name };
@@ -220,6 +223,7 @@ export async function appointmentDetails(db: DB, where: ReturnType<typeof and>) 
       source: s.appointments.source,
       priceCents: s.appointments.priceCents,
       notes: s.appointments.notes,
+      professionalNote: s.appointments.professionalNote,
       serviceId: s.appointments.serviceId,
       serviceName: s.services.name,
       professionalId: s.appointments.professionalId,

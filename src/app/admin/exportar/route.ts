@@ -20,7 +20,9 @@ export async function GET(req: Request) {
   const q = parseAgendaQuery(Object.fromEntries(new URL(req.url).searchParams));
   const { from, rows } = await agendaRows(await getDb(), q);
   const sorted = q.g === "prof" ? [...rows].sort((a, b) => a.professionalName.localeCompare(b.professionalName) || a.date.localeCompare(b.date) || a.startMin - b.startMin) : rows;
-  const head = ["Data", "Dia", "Início", "Fim", "Profissional", "Cliente", "WhatsApp", "Serviço", "Valor (R$)", "Status", "Origem", "Observação"];
+  // A mensagem do cliente para a profissional só sai na planilha por profissional.
+  const withNote = q.g === "prof";
+  const head = ["Data", "Dia", "Início", "Fim", "Profissional", "Cliente", "WhatsApp", "Serviço", "Valor (R$)", "Status", "Origem", "Observação", ...(withNote ? ["Mensagem para a profissional"] : [])];
   const lines = sorted.map((r) => [
     `${r.date.slice(8)}/${r.date.slice(5, 7)}/${r.date.slice(0, 4)}`,
     fmtDateLong(r.date).split(",")[0],
@@ -34,6 +36,7 @@ export async function GET(req: Request) {
     STATUS[r.status][0],
     SOURCE[r.source] ?? r.source,
     r.notes,
+    ...(withNote ? [r.professionalNote] : []),
   ]);
   const csv = "\uFEFF" + [head, ...lines].map((l) => l.map(cell).join(";")).join("\r\n");
   const name = `agenda-${q.v === "semana" ? `semana-${from}` : from}.csv`;

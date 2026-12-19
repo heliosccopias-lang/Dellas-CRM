@@ -1,0 +1,1 @@
+ALTER TABLE "appointments" ADD COLUMN "professional_note" text DEFAULT '' NOT NULL;

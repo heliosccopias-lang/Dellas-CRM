@@ -11,6 +11,7 @@ const Body = z.object({
   start: z.string(),
   name: z.string().trim().min(2).max(80),
   phone: z.string().trim().min(10).max(20),
+  message: z.string().trim().max(500).optional(),
 });
 
 export async function POST(req: Request) {
@@ -28,6 +29,7 @@ export async function POST(req: Request) {
       professionalId: b.professionalId,
       start,
       source: "web",
+      professionalNote: b.message ?? "",
     });
     const when = fmtDateTime(appt.startAt);
     await sendToCustomer(
