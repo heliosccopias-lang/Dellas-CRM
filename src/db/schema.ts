@@ -14,7 +14,13 @@ export const settings = pgTable("settings", {
   id: integer("id").primaryKey(),
   businessName: text("business_name").notNull(),
   address: text("address").notNull().default(""),
+  /** WhatsApp do salão, mostrado na página de agendamento */
   phone: text("phone").notNull().default(""),
+  instagram: text("instagram").notNull().default(""),
+  /** link do mapa; vazio = busca do endereço no Google Maps */
+  mapsUrl: text("maps_url").notNull().default(""),
+  /** horário de funcionamento escrito à mão; vazio = calculado pelos expedientes */
+  openingHours: text("opening_hours").notNull().default(""),
   knowledge: text("knowledge").notNull().default(""),
   slotStepMin: integer("slot_step_min").notNull().default(15),
   minAdvanceMin: integer("min_advance_min").notNull().default(60),

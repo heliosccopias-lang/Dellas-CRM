@@ -4,17 +4,28 @@ import { ActionForm } from "@/components/action-form";
 import { saveSettingsAction } from "../actions";
 
 type St = {
-  businessName: string; address: string; phone: string; knowledge: string; slotStepMin: number;
+  businessName: string; address: string; phone: string; instagram: string; mapsUrl: string; openingHours: string; knowledge: string; slotStepMin: number;
   minAdvanceMin: number; maxDaysAhead: number; reminderHours: number; dailyAgendaHour: number; aiEnabled: boolean;
 };
 
-export function SettingsForm({ st }: { st: St }) {
+export function SettingsForm({ st, autoHours }: { st: St; autoHours: string }) {
   return (
     <ActionForm action={saveSettingsAction} className="card space-y-4">
       <div className="grid gap-3 md:grid-cols-3">
         <F label="Nome do negócio" name="businessName" v={st.businessName} />
+        <F label="WhatsApp do salão (com DDD)" name="phone" v={st.phone} placeholder="(11) 99999-9999" />
+        <F label="Instagram" name="instagram" v={st.instagram} placeholder="@dellas" />
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
         <F label="Endereço" name="address" v={st.address} />
-        <F label="Telefone de contato" name="phone" v={st.phone} />
+        <F label="Link do mapa (opcional)" name="mapsUrl" v={st.mapsUrl} placeholder="Vazio = busca o endereço no Google Maps" />
+      </div>
+      <div>
+        <F label="Horário de funcionamento (opcional)" name="openingHours" v={st.openingHours} placeholder={autoHours || "Ex.: Ter a Sex, 9h às 19h · Sáb, 9h às 13h"} />
+        <p className="mt-1 text-xs text-stone-500">
+          Se ficar vazio, a página de agendamento mostra o horário calculado pelos expedientes das profissionais{autoHours && `: ${autoHours}`}.
+          Endereço, WhatsApp, Instagram e horário aparecem no topo da página de agendamento.
+        </p>
       </div>
       <div>
         <label className="label">O que a secretária precisa saber (pagamento, estacionamento, regras de atraso, cuidados…)</label>
@@ -35,11 +46,11 @@ export function SettingsForm({ st }: { st: St }) {
   );
 }
 
-function F({ label, name, v, type = "text" }: { label: string; name: string; v: string | number; type?: string }) {
+function F({ label, name, v, type = "text", placeholder }: { label: string; name: string; v: string | number; type?: string; placeholder?: string }) {
   return (
     <div>
       <label className="label">{label}</label>
-      <input name={name} type={type} defaultValue={v} className="input" />
+      <input name={name} type={type} defaultValue={v} placeholder={placeholder} className="input" />
     </div>
   );
 }

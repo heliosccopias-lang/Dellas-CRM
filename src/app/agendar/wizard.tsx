@@ -5,7 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 type Prof = { id: number; name: string };
 type Service = { id: number; name: string; durationMin: number; priceCents: number; priceFrom: boolean; description: string; professionals: Prof[] };
 type Slot = { professionalId: number; professionalName: string; start: string; label: string };
-type Info = { business: { name: string; address: string; maxDaysAhead: number }; services: Service[] };
+type Business = {
+  name: string; address: string; mapsUrl: string; whatsapp: string; whatsappUrl: string;
+  instagram: string; instagramUrl: string; openingHours: string; maxDaysAhead: number;
+};
+type DayNote = { date: string; closed: boolean; partial: boolean; reason: string };
+type Info = { business: Business; days: DayNote[]; services: Service[] };
 type Step = 1 | 2 | 3;
 
 const money = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -13,6 +18,23 @@ const WD = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MON = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const WD_LONG = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const STEPS = ["Serviço", "Dia e horário", "Seus dados"];
+const MON_LONG = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const WD_FULL = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+
+/** "2026-12-27" -> "domingo, 27 de dezembro de 2026" */
+function fmtFull(iso: string) {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return `${WD_FULL[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} de ${MON_LONG[m - 1]} de ${y}`;
+}
+
+/** "14:00" + 45 min -> "14:45" */
+function plusMin(hhmm: string, min: number) {
+  const [h, m] = hhmm.split(":").map(Number);
+  const t = h * 60 + m + min;
+  return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+}
+
+const closedText = (n: DayNote) => (n.closed ? `Fechado${n.reason ? ` - ${n.reason}` : ""}` : `Horário reduzido${n.reason ? ` - ${n.reason}` : ""}`);
 
 function nextDays(n: number) {
   // datas no fuso de Brasília
@@ -48,7 +70,7 @@ export function BookingWizard() {
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
   const [allDays, setAllDays] = useState(false);
-  const [done, setDone] = useState<{ when: string; service: string; professional: string } | null>(null);
+  const [done, setDone] = useState<{ start: string; end: string; service: string; professional: string } | null>(null);
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -57,6 +79,9 @@ export function BookingWizard() {
 
   // hoje + os próximos dias, até o limite de Configurações (no máximo 20)
   const days = useMemo(() => nextDays(Math.min((info?.business.maxDaysAhead ?? 14) + 1, 20)), [info]);
+  // dias fechados (feriado, folga do salão ou ninguém trabalha) e com horário reduzido
+  const notes = useMemo(() => new Map((info?.days ?? []).map((d) => [d.date, d])), [info]);
+  const isClosed = (iso: string) => notes.get(iso)?.closed ?? false;
 
   // Troca de passo: grava no histórico (para o "voltar" do celular) e sobe a tela.
   // O Next.js usa o state do histórico para ele, então a pilha de passos fica aqui.
@@ -134,13 +159,29 @@ export function BookingWizard() {
 
   if (done)
     return (
-      <div className="card text-center">
-        <div className="mb-2 text-4xl">✓</div>
-        <h1 className="text-xl font-semibold text-brand-700">Horário marcado!</h1>
-        <p className="mt-2">{done.service} com {done.professional}</p>
-        <p className="font-medium">{done.when}</p>
-        <p className="mt-3 text-sm text-stone-500">Você vai receber a confirmação e um lembrete no WhatsApp.</p>
-        {info.business.address && <p className="mt-1 text-sm text-stone-500">{info.business.address}</p>}
+      <div className="card space-y-3">
+        <div className="text-center">
+          <div className="mb-1 text-4xl text-emerald-600">✓</div>
+          <h1 className="text-xl font-semibold text-brand-700">Horário marcado!</h1>
+        </div>
+        <Summary
+          service={done.service}
+          professional={done.professional}
+          date={done.start}
+          start={done.start.slice(11, 16)}
+          end={done.end.slice(11, 16)}
+          b={info.business}
+        />
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <div className="font-medium">Próximo passo</div>
+          Você receberá a confirmação no WhatsApp em instantes. Perto do dia, mandamos um lembrete por lá também.
+        </div>
+        {info.business.whatsappUrl && (
+          <p className="text-center text-sm text-stone-500">
+            Precisa remarcar ou cancelar?{" "}
+            <a href={info.business.whatsappUrl} target="_blank" rel="noreferrer" className="text-brand-700 underline">Fale com a gente no WhatsApp</a>
+          </p>
+        )}
       </div>
     );
 
@@ -149,6 +190,7 @@ export function BookingWizard() {
       <header className="text-center">
         <h1 className="text-2xl font-semibold text-brand-700">{info.business.name}</h1>
         <p className="text-sm text-stone-500">Agende seu horário em poucos toques</p>
+        {step === 1 && <Contacts b={info.business} />}
       </header>
 
       {/* progresso */}
@@ -195,7 +237,7 @@ export function BookingWizard() {
                     setProf("");
                     setSlot(null);
                   }
-                  if (!date && days[0]) setDate(days[0].iso);
+                  if (!date) setDate(days.find((d) => !isClosed(d.iso))?.iso ?? days[0]?.iso ?? "");
                   goTo(2);
                 }}
                 className={`flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left ${service?.id === s.id ? "border-brand-500 bg-brand-50" : "border-stone-200 hover:bg-stone-50"}`}
@@ -225,18 +267,44 @@ export function BookingWizard() {
           )}
           {/* 10 dias à vista, 5 por linha, sem rolar para o lado */}
           <div className="grid grid-cols-5 gap-1.5">
-            {days.slice(0, allDays ? days.length : 10).map((d) => (
-              <button
-                key={d.iso}
-                onClick={() => { setDate(d.iso); setError(""); }}
-                className={`flex flex-col items-center rounded-lg border py-1.5 ${date === d.iso ? "border-brand-500 bg-brand-600 text-white" : "border-stone-200 hover:bg-stone-50"}`}
-              >
-                <span className="text-xs">{d.wd}</span>
-                <span className="text-lg font-semibold leading-tight">{d.day}</span>
-                <span className="text-[10px] opacity-70">{d.mon}</span>
-              </button>
-            ))}
+            {days.slice(0, allDays ? days.length : 10).map((d) => {
+              const n = notes.get(d.iso);
+              const closed = n?.closed ?? false;
+              return (
+                <button
+                  key={d.iso}
+                  disabled={closed}
+                  title={n ? closedText(n) : undefined}
+                  aria-label={`${d.wd} ${d.day} ${d.mon}${n ? `, ${closedText(n)}` : ""}`}
+                  onClick={() => { setDate(d.iso); setError(""); }}
+                  className={`flex flex-col items-center rounded-lg border py-1.5 ${
+                    closed
+                      ? "cursor-not-allowed border-stone-100 bg-stone-100 text-stone-400"
+                      : date === d.iso
+                        ? "border-brand-500 bg-brand-600 text-white"
+                        : "border-stone-200 hover:bg-stone-50"
+                  }`}
+                >
+                  <span className="text-xs">{d.wd}</span>
+                  <span className={`text-lg font-semibold leading-tight ${closed ? "line-through" : ""}`}>{d.day}</span>
+                  <span className="text-[10px] opacity-70">{closed ? "fechado" : d.mon}{n?.partial && " •"}</span>
+                </button>
+              );
+            })}
           </div>
+          {/* avisos dos dias à vista: "25/dez · Fechado - Natal" */}
+          {(() => {
+            const shown = days.slice(0, allDays ? days.length : 10).filter((d) => notes.get(d.iso)?.reason || notes.get(d.iso)?.partial);
+            return shown.length > 0 && (
+              <ul className="mt-2 space-y-0.5 text-xs text-stone-500">
+                {shown.map((d) => (
+                  <li key={d.iso}>
+                    <span className="font-medium text-stone-600">{d.day}/{d.mon}</span> · {closedText(notes.get(d.iso)!)}
+                  </li>
+                ))}
+              </ul>
+            );
+          })()}
           {days.length > 10 && (
             <button type="button" onClick={() => setAllDays((v) => !v)} className="mt-2 text-sm text-brand-700 underline-offset-2 hover:underline">
               {allDays ? "Ver menos dias" : "Ver mais dias →"}
@@ -246,7 +314,14 @@ export function BookingWizard() {
           <div className="mt-3 min-h-24">
             {!date && <p className="text-sm text-stone-500">Toque num dia para ver os horários livres.</p>}
             {date && slots === null && <p className="text-sm text-stone-400">Buscando horários…</p>}
-            {date && slots?.length === 0 && !error && <p className="text-sm text-stone-500">Sem horários livres neste dia. Tente outro dia.</p>}
+            {date && notes.get(date)?.partial && slots && slots.length > 0 && (
+              <p className="mb-2 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800">{closedText(notes.get(date)!)} neste dia.</p>
+            )}
+            {date && slots?.length === 0 && !error && (
+              <p className="text-sm text-stone-500">
+                {isClosed(date) ? `${closedText(notes.get(date)!)}. Escolha outro dia.` : "Sem horários livres neste dia. Tente outro dia."}
+              </p>
+            )}
             {date && slots && slots.length > 0 && (
               <TimeChips
                 slots={slots}
@@ -264,11 +339,15 @@ export function BookingWizard() {
       {step === 3 && service && slot && (
         <section className="card space-y-3">
           <h2 className="font-semibold">Seus dados</h2>
-          <div className="rounded-lg bg-brand-50 p-3 text-sm">
-            <div className="font-medium">{service.name} com {slot.professionalName}</div>
-            <div className="first-letter:uppercase">{fmtDay(date)} às {slot.label}</div>
-            <div className="text-stone-600">{service.priceFrom && "a partir de "}{money(service.priceCents)}</div>
-          </div>
+          <Summary
+            service={service.name}
+            professional={slot.professionalName}
+            date={date}
+            start={slot.label}
+            end={plusMin(slot.label, service.durationMin)}
+            price={`${service.priceFrom ? "a partir de " : ""}${money(service.priceCents)}`}
+            b={info.business}
+          />
           <input className="input" placeholder="Seu nome" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
           <input className="input" placeholder="WhatsApp com DDD" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           <div>
@@ -336,5 +415,62 @@ function TimeChips({ slots, byProfessional, onPick }: { slots: Slot[]; byProfess
         </div>
       ))}
     </div>
+  );
+}
+
+/** Resumo do agendamento: data com ano, início e fim, profissional e endereço. */
+function Summary({ service, professional, date, start, end, price, b }: {
+  service: string; professional: string; date: string; start: string; end: string; price?: string; b: Business;
+}) {
+  return (
+    <dl className="space-y-1.5 rounded-lg bg-brand-50 p-3 text-sm">
+      <Row k="Serviço" v={service} />
+      <Row k="Profissional" v={professional} />
+      <Row k="Data" v={<span className="first-letter:uppercase">{fmtFull(date)}</span>} />
+      <Row k="Horário" v={`${start} às ${end}`} />
+      {price && <Row k="Valor" v={price} />}
+      {b.address && (
+        <Row
+          k="Endereço"
+          v={b.mapsUrl ? <a href={b.mapsUrl} target="_blank" rel="noreferrer" className="text-brand-700 underline">{b.address}</a> : b.address}
+        />
+      )}
+    </dl>
+  );
+}
+
+function Row({ k, v }: { k: string; v: React.ReactNode }) {
+  return (
+    <div className="flex gap-2">
+      <dt className="w-24 shrink-0 text-stone-500">{k}</dt>
+      <dd className="min-w-0 flex-1 font-medium">{v}</dd>
+    </div>
+  );
+}
+
+/** Endereço com mapa, WhatsApp, Instagram e horário de funcionamento (editáveis em Configurações). */
+function Contacts({ b }: { b: Business }) {
+  const items = [
+    b.address && { icon: "📍", text: b.address, href: b.mapsUrl, label: "Ver no mapa" },
+    b.openingHours && { icon: "🕘", text: b.openingHours },
+    b.whatsapp && { icon: "💬", text: b.whatsapp, href: b.whatsappUrl, label: "WhatsApp" },
+    b.instagram && { icon: "📷", text: b.instagram, href: b.instagramUrl, label: "Instagram" },
+  ].filter(Boolean) as { icon: string; text: string; href?: string; label?: string }[];
+  if (!items.length) return null;
+  return (
+    <ul className="mt-3 space-y-1 rounded-lg border border-stone-200 bg-white p-3 text-left text-sm text-stone-700">
+      {items.map((it) => (
+        <li key={it.icon} className="flex gap-2">
+          <span aria-hidden>{it.icon}</span>
+          {it.href ? (
+            <a href={it.href} target="_blank" rel="noreferrer" className="min-w-0 hover:text-brand-700">
+              {it.text} <span className="whitespace-nowrap text-xs text-brand-700 underline">{it.label} ↗</span>
+            </a>
+          ) : (
+            <span className="min-w-0">{it.text}</span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

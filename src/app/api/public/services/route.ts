@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { getSettings, listServices, professionalsForService } from "@/lib/booking";
+import { activeShifts, instagramLink, loadDayStatuses, mapsLink, openingHoursSummary, whatsappLink } from "@/lib/calendar";
+import { addDays, localDateStr } from "@/lib/time";
 
 export async function GET() {
   const db = await getDb();
@@ -20,8 +22,23 @@ export async function GET() {
         professionals,
       });
   }
+  const today = localDateStr(new Date());
+  const days = await loadDayStatuses(db, today, addDays(today, Math.min(st.maxDaysAhead, 30)));
+  const ig = instagramLink(st.instagram);
   return NextResponse.json({
-    business: { name: st.businessName, address: st.address, maxDaysAhead: st.maxDaysAhead },
+    business: {
+      name: st.businessName,
+      address: st.address,
+      mapsUrl: mapsLink(st.address, st.mapsUrl),
+      whatsapp: st.phone,
+      whatsappUrl: whatsappLink(st.phone),
+      instagram: ig?.handle ?? "",
+      instagramUrl: ig?.url ?? "",
+      openingHours: st.openingHours.trim() || openingHoursSummary(await activeShifts(db)),
+      maxDaysAhead: st.maxDaysAhead,
+    },
+    // só os dias com algo a avisar (fechado ou horário reduzido)
+    days: days.filter((d) => d.closed || d.partial),
     services,
   });
 }

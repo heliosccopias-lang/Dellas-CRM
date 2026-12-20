@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { BookingError, bookAppointment, upsertCustomer } from "@/lib/booking";
+import { BookingError, bookAppointment, getSettings, upsertCustomer } from "@/lib/booking";
 import { sendToCustomer } from "@/lib/conversation";
-import { fmtDateTime, parseLocalDateTime } from "@/lib/time";
+import { fmtDateTime, fmtTime, localIso, parseLocalDateTime } from "@/lib/time";
 
 const Body = z.object({
   serviceId: z.number().int(),
@@ -32,13 +32,15 @@ export async function POST(req: Request) {
       professionalNote: b.message ?? "",
     });
     const when = fmtDateTime(appt.startAt);
+    const st = await getSettings(db);
+    const where = st.address ? `\nEndereço: ${st.address}` : "";
     await sendToCustomer(
       db,
       customer.phone,
-      `Oi, ${b.name.split(" ")[0]}! Seu horário está marcado: ${appt.serviceName} com ${appt.professionalName}, ${when}. Se precisar remarcar ou cancelar, é só responder aqui.`,
+      `Oi, ${b.name.split(" ")[0]}! Seu horário está marcado: ${appt.serviceName} com ${appt.professionalName}, ${when} (até ${fmtTime(appt.endAt)}).${where}\nSe precisar remarcar ou cancelar, é só responder aqui.`,
       "system",
     ).catch((e) => console.error("[book] confirmação não enviada", e));
-    return NextResponse.json({ ok: true, appointment: { id: appt.id, when, service: appt.serviceName, professional: appt.professionalName } });
+    return NextResponse.json({ ok: true, appointment: { id: appt.id, when, start: localIso(appt.startAt), end: localIso(appt.endAt), service: appt.serviceName, professional: appt.professionalName } });
   } catch (e) {
     if (e instanceof BookingError) return NextResponse.json({ error: e.message }, { status: 409 });
     throw e;

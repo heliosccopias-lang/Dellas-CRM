@@ -312,6 +312,7 @@ export async function addTimeOffAction(_: ActionState, f: FormData): Promise<Act
   if (endAt <= startAt) return { error: "O fim precisa ser depois do início." };
   await db.insert(s.timeOff).values({ professionalId: profId, startAt, endAt, reason: str(f, "reason") });
   revalidatePath("/admin/profissionais", "layout");
+  revalidatePath("/admin/configuracoes");
   revalidatePath("/admin");
   return { ok: "Bloqueio adicionado." };
 }
@@ -320,6 +321,7 @@ export async function deleteTimeOffAction(f: FormData) {
   const db = await requireAdmin();
   await db.delete(s.timeOff).where(eq(s.timeOff.id, num(f, "id")));
   revalidatePath("/admin/profissionais", "layout");
+  revalidatePath("/admin/configuracoes");
   revalidatePath("/admin");
 }
 
@@ -394,6 +396,9 @@ export async function saveSettingsAction(_: ActionState, f: FormData): Promise<A
       businessName: str(f, "businessName") || "Dellas",
       address: str(f, "address"),
       phone: str(f, "phone"),
+      instagram: str(f, "instagram"),
+      mapsUrl: str(f, "mapsUrl"),
+      openingHours: str(f, "openingHours"),
       knowledge: str(f, "knowledge"),
       slotStepMin: Math.max(5, num(f, "slotStepMin") || 15),
       minAdvanceMin: Math.max(0, num(f, "minAdvanceMin") || 0),

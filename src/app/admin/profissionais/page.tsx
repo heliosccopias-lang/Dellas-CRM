@@ -1,16 +1,13 @@
 import Link from "next/link";
-import { asc, isNull } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 import { getDb } from "@/db";
 import * as s from "@/db/schema";
-import { fmtDateTime } from "@/lib/time";
 import { StatusForm } from "@/components/status-form";
-import { deleteTimeOffAction, saveProfessionalAction } from "../actions";
-import { TimeOffForm } from "./time-off-form";
+import { saveProfessionalAction } from "../actions";
 
 export default async function ProfissionaisPage() {
   const db = await getDb();
   const profs = await db.select().from(s.professionals).orderBy(asc(s.professionals.name));
-  const holidays = await db.select().from(s.timeOff).where(isNull(s.timeOff.professionalId)).orderBy(asc(s.timeOff.startAt));
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-semibold">Profissionais</h1>
@@ -30,19 +27,11 @@ export default async function ProfissionaisPage() {
           <button className="btn">Adicionar</button>
         </StatusForm>
       </section>
-      <section className="card">
-        <h2 className="mb-1 font-semibold">Feriados e fechamentos do salão</h2>
-        <p className="mb-3 text-sm text-stone-500">Bloqueia a agenda de todo mundo.</p>
-        <ul className="mb-4 space-y-1 text-sm">
-          {holidays.map((h) => (
-            <li key={h.id} className="flex items-center gap-2">
-              {fmtDateTime(h.startAt)} até {fmtDateTime(h.endAt)} {h.reason && `· ${h.reason}`}
-              <form action={deleteTimeOffAction}><input type="hidden" name="id" value={h.id} /><button className="text-xs text-red-600">remover</button></form>
-            </li>
-          ))}
-        </ul>
-        <TimeOffForm />
-      </section>
+      <p className="text-sm text-stone-500">
+        Feriados e dias em que o salão fecha ficam em{" "}
+        <Link href="/admin/configuracoes#feriados" className="text-brand-700 underline">Configurações → Feriados e dias fechados</Link>.
+        Folgas de uma profissional ficam na página dela.
+      </p>
     </div>
   );
 }
