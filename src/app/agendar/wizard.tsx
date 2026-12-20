@@ -161,6 +161,8 @@ export function BookingWizard() {
     return (
       <div className="card space-y-3">
         <div className="text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" className="mx-auto mb-2 h-16 w-16 rounded-full" />
           <div className="mb-1 text-4xl text-emerald-600">✓</div>
           <h1 className="text-xl font-semibold text-brand-700">Horário marcado!</h1>
         </div>
@@ -188,6 +190,8 @@ export function BookingWizard() {
   return (
     <div ref={top} className="space-y-4">
       <header className="text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.png" alt={`Logo ${info.business.name}`} className={`mx-auto mb-2 rounded-full ${step === 1 ? "h-24 w-24" : "h-12 w-12"}`} />
         <h1 className="text-2xl font-semibold text-brand-700">{info.business.name}</h1>
         {info.business.tagline && <p className="text-sm font-medium text-stone-700">{info.business.tagline}</p>}
         {step === 1 && info.business.highlights.length > 0 && (
