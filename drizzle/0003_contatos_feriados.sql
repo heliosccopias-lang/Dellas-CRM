@@ -10,4 +10,5 @@ SELECT NULL, '2027-01-01 00:00:00-03', '2027-01-02 00:00:00-03', 'Ano-Novo'
 WHERE NOT EXISTS (SELECT 1 FROM "time_off" WHERE "professional_id" IS NULL AND "start_at" = '2027-01-01 00:00:00-03');
 --> statement-breakpoint
 -- Instagram informado pelo salão (editável em Configurações)
-UPDATE "settings" SET "instagram" = '@podologia_dora_sales' WHERE "id" = 1 AND "instagram" = '';
+UPDATE "settings" SET "instagram" = '@podologia_dora_sales' WHERE "id" = 1 AND "instagram" = '';--> statement-breakpoint
+UPDATE "settings" SET "phone" = '(11) 96557-0436' WHERE "id" = 1 AND "phone" = '';
