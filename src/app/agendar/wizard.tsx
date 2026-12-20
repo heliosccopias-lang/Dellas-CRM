@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Prof = { id: number; name: string };
-type Service = { id: number; name: string; durationMin: number; priceCents: number; priceFrom: boolean; description: string; professionals: Prof[] };
+type Service = { id: number; name: string; durationMin: number; priceCents: number; priceFrom: boolean; description: string; category: string; professionals: Prof[] };
 type Slot = { professionalId: number; professionalName: string; start: string; label: string };
 type Business = {
-  name: string; address: string; mapsUrl: string; whatsapp: string; whatsappUrl: string;
+  name: string; tagline: string; highlights: string[]; address: string; mapsUrl: string; whatsapp: string; whatsappUrl: string;
   instagram: string; instagramUrl: string; openingHours: string; maxDaysAhead: number;
 };
 type DayNote = { date: string; closed: boolean; partial: boolean; reason: string };
@@ -189,8 +189,16 @@ export function BookingWizard() {
     <div ref={top} className="space-y-4">
       <header className="text-center">
         <h1 className="text-2xl font-semibold text-brand-700">{info.business.name}</h1>
-        <p className="text-sm text-stone-500">Agende seu horário em poucos toques</p>
+        {info.business.tagline && <p className="text-sm font-medium text-stone-700">{info.business.tagline}</p>}
+        {step === 1 && info.business.highlights.length > 0 && (
+          <p className="mt-1.5 flex flex-wrap justify-center gap-1">
+            {info.business.highlights.map((h) => (
+              <span key={h} className="rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700">{h}</span>
+            ))}
+          </p>
+        )}
         {step === 1 && <Contacts b={info.business} />}
+        <p className="mt-2 text-sm text-stone-500">Agende seu horário em poucos toques</p>
       </header>
 
       {/* progresso */}
@@ -227,8 +235,11 @@ export function BookingWizard() {
       {step === 1 && (
         <section className="card">
           <h2 className="mb-3 font-semibold">Qual serviço você quer?</h2>
-          <div className="space-y-2">
-            {info.services.map((s) => (
+          <div className="space-y-4">
+            {groupByCategory(info.services, info.business.highlights).map((g) => (
+            <div key={g.title || "outros"} className="space-y-2">
+            {g.title && <h3 className="text-xs font-semibold uppercase tracking-wide text-brand-700">{g.title}</h3>}
+            {g.list.map((s) => (
               <button
                 key={s.id}
                 onClick={() => {
@@ -251,6 +262,8 @@ export function BookingWizard() {
                   {money(s.priceCents)}
                 </span>
               </button>
+            ))}
+            </div>
             ))}
           </div>
         </section>
@@ -473,4 +486,14 @@ function Contacts({ b }: { b: Business }) {
       ))}
     </ul>
   );
+}
+
+/** Agrupa os serviços por categoria, na ordem das especialidades; sem categoria vai para "Outros". */
+function groupByCategory(services: Service[], order: string[]) {
+  const cats = [...new Set(services.map((s) => s.category.trim()))];
+  if (cats.length === 1 && !cats[0]) return [{ title: "", list: services }];
+  const rank = (c: string) => (c ? (order.indexOf(c) >= 0 ? order.indexOf(c) : order.length) : order.length + 1);
+  return cats
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+    .map((c) => ({ title: c || "Outros", list: services.filter((s) => s.category.trim() === c) }));
 }

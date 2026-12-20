@@ -19,6 +19,7 @@ export async function GET() {
         priceCents: sv.priceCents,
         priceFrom: sv.priceFrom,
         description: sv.description,
+        category: sv.category,
         professionals,
       });
   }
@@ -28,6 +29,8 @@ export async function GET() {
   return NextResponse.json({
     business: {
       name: st.businessName,
+      tagline: st.tagline,
+      highlights: st.highlights.split("\n").map((h) => h.trim()).filter(Boolean),
       address: st.address,
       mapsUrl: mapsLink(st.address, st.mapsUrl),
       whatsapp: st.phone,

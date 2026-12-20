@@ -21,6 +21,10 @@ export const settings = pgTable("settings", {
   mapsUrl: text("maps_url").notNull().default(""),
   /** horário de funcionamento escrito à mão; vazio = calculado pelos expedientes */
   openingHours: text("opening_hours").notNull().default(""),
+  /** frase de apresentação no topo da página de agendamento */
+  tagline: text("tagline").notNull().default(""),
+  /** especialidades, uma por linha; também dá a ordem das categorias de serviço */
+  highlights: text("highlights").notNull().default(""),
   knowledge: text("knowledge").notNull().default(""),
   slotStepMin: integer("slot_step_min").notNull().default(15),
   minAdvanceMin: integer("min_advance_min").notNull().default(60),
@@ -45,6 +49,8 @@ export const services = pgTable("services", {
   priceCents: integer("price_cents").notNull().default(0),
   priceFrom: boolean("price_from").notNull().default(false),
   description: text("description").notNull().default(""),
+  /** categoria mostrada no site (ex.: Manicure, Cabeleireira, Podologia) */
+  category: text("category").notNull().default(""),
   active: boolean("active").notNull().default(true),
 });
 

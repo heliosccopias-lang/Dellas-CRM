@@ -1,5 +1,5 @@
 {
-  "id": "0a4a38ab-13a4-4a5a-8528-e9452800f318",
+  "id": "4f19daef-ba11-490b-87b1-79907d43437f",
   "prevId": "7394f751-0d95-4b80-b770-a6da93246eaf",
   "version": "7",
   "dialect": "postgresql",
@@ -533,6 +533,13 @@
           "notNull": true,
           "default": "''"
         },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
         "active": {
           "name": "active",
           "type": "boolean",
@@ -595,6 +602,20 @@
         },
         "opening_hours": {
           "name": "opening_hours",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "tagline": {
+          "name": "tagline",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "highlights": {
+          "name": "highlights",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

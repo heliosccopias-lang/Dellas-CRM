@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/action-form";
 import { saveSettingsAction } from "../actions";
 
 type St = {
-  businessName: string; address: string; phone: string; instagram: string; mapsUrl: string; openingHours: string; knowledge: string; slotStepMin: number;
+  businessName: string; address: string; phone: string; instagram: string; mapsUrl: string; openingHours: string; tagline: string; highlights: string; knowledge: string; slotStepMin: number;
   minAdvanceMin: number; maxDaysAhead: number; reminderHours: number; dailyAgendaHour: number; aiEnabled: boolean;
 };
 
@@ -26,6 +26,17 @@ export function SettingsForm({ st, autoHours }: { st: St; autoHours: string }) {
           Se ficar vazio, a página de agendamento mostra o horário calculado pelos expedientes das profissionais{autoHours && `: ${autoHours}`}.
           Endereço, WhatsApp, Instagram e horário aparecem no topo da página de agendamento.
         </p>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <div>
+          <F label="Frase de apresentação" name="tagline" v={st.tagline} placeholder="As melhores profissionais de beleza de SCS em um só lugar!" />
+          <p className="mt-1 text-xs text-stone-500">Aparece embaixo do nome, no topo da página de agendamento.</p>
+        </div>
+        <div>
+          <label className="label">Especialidades (uma por linha)</label>
+          <textarea name="highlights" defaultValue={st.highlights} rows={3} className="input" placeholder={"Manicure\nCabeleireira\nPodologia"} />
+          <p className="mt-1 text-xs text-stone-500">Também dá a ordem das categorias de serviço no site.</p>
+        </div>
       </div>
       <div>
         <label className="label">O que a secretária precisa saber (pagamento, estacionamento, regras de atraso, cuidados…)</label>

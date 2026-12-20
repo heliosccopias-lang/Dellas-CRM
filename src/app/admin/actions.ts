@@ -211,6 +211,7 @@ export async function saveServiceAction(_: ActionState, f: FormData): Promise<Ac
     priceCents: cents(f, "price"),
     priceFrom: f.get("priceFrom") === "on",
     description: str(f, "description"),
+    category: str(f, "category"),
     active: f.get("active") === "on",
   };
   if (!values.name) return { error: "Informe o nome." };
@@ -399,6 +400,8 @@ export async function saveSettingsAction(_: ActionState, f: FormData): Promise<A
       instagram: str(f, "instagram"),
       mapsUrl: str(f, "mapsUrl"),
       openingHours: str(f, "openingHours"),
+      tagline: str(f, "tagline"),
+      highlights: str(f, "highlights"),
       knowledge: str(f, "knowledge"),
       slotStepMin: Math.max(5, num(f, "slotStepMin") || 15),
       minAdvanceMin: Math.max(0, num(f, "minAdvanceMin") || 0),
