@@ -15,7 +15,8 @@ WHERE NOT EXISTS (SELECT 1 FROM "time_off" WHERE "professional_id" IS NULL AND "
 UPDATE "settings" SET
   "instagram" = '@dellassbeauty',
   "phone" = CASE WHEN "phone" = '' THEN '(11) 96557-0436' ELSE "phone" END,
-  "opening_hours" = 'Ter a Sex, 9h às 19h · Sáb, 9h às 17h',
+  "opening_hours" = 'Ter a Sex, 9h às 19h · Sáb, 9h às 13h',
+  "business_name" = 'Dellas Beauty',
   "tagline" = 'As melhores profissionais de beleza de SCS em um só lugar!',
   "highlights" = E'Manicure\nCabeleireira\nPodologia\nCílios e sobrancelhas\nEstética'
 WHERE "id" = 1 AND "instagram" = '';--> statement-breakpoint
